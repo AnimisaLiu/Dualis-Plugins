@@ -1,0 +1,42 @@
+# ============================================================
+# Dualis-Plugins .gitignore — 严防个人配置、账本数据与 RVC/音频大文件入库
+# ============================================================
+
+# --- 插件运行配置与持久化数据（含管理员 QQ、账本、Cookie、本机路径）---
+*/config.json
+_enabled.tsv
+*/data/
+*.log
+
+# --- RVC 运行环境、模型权重、音频与临时缓存（绝不上传）---
+*/rvc/
+*/models/
+*/songs/
+*/input/
+*/work/
+*/bin/
+*/obj/
+*.pth
+*.index
+*.onnx
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.ogg
+*.7z
+*.zip
+
+# --- Python / .NET / IDE 缓存 ---
+__pycache__/
+*.pyc
+venv/
+.venv/
+tests/bin/
+tests/obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.tmp*
+*.bak*

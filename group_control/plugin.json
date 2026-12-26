@@ -1,0 +1,16 @@
+{
+  "api": 2,
+  "id": "group_control",
+  "name": "群管控制（暂停与群发公告）",
+  "version": "1.0.0",
+  "author": "AnimisaLiu",
+  "desc": "从鱼鱼小卖部拆分出的独立群管控制插件：提供 /silence（暂停当前群自动回复）、/notice（管理员私聊或桌面端安全群发公告）与 /control（查看管理指令）。无需安装小卖部玩法即可单独使用。",
+  "entry": "main.cs",
+  "enabled": true,
+  "ready": [],
+  "config": [
+    { "key": "adminQq", "label": "管理员QQ号（单个，独立于记忆设置；留空时仅桌面主人可用 /notice）", "type": "text", "default": "" },
+    { "key": "prefix", "label": "指令前缀（默认 /，请避开唤醒前缀 //）", "type": "text", "default": "/" },
+    { "key": "disabledGroups", "label": "禁用控制指令与公告投递的群号（逗号分隔，留空=全部允许的群生效）", "type": "text", "default": "" }
+  ]
+}

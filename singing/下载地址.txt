@@ -1,0 +1,13 @@
+# 下载地址（插件「装 RVC 环境」那个按钮会打开这里第一个非 # 开头的链接）
+#
+# 规则：一行一个网址，以 # 开头的行和空行会被忽略。
+# 改完保存即可，不用重启程序。
+
+# ① RVC 2026 整合包（必填）
+#    要求：解压后能得到 runtime\python.exe 和 rvc_cli.py 的那一层
+https://hf-mirror.com/lj1995/VoiceConversionWebUI/resolve/main/RVC20260718Nvidia.7z
+# ② 音色模型 .pth（可选，填了「选她的音色模型」按钮会打开这个）
+# https://
+
+# ③ 说明文档 / 网盘目录（可选）
+# https://

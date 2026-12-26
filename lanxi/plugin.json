@@ -1,0 +1,23 @@
+{
+  "api": 2,
+  "id": "lanxi",
+  "name": "蓝汐 · Q版桌面伴游",
+  "version": "3.0.0",
+  "author": "DS-Dream",
+  "desc": "纯Q版二头身鲸鱼女仆桌宠（v3.0 三视图手绘逐帧版）：真侧身4帧迈步走动、贴脸戳玻璃、深夜打哈欠、边缘探头提醒、全屏游戏自动退边与打完回来、心身情绪联动、听歌律动、双脑看屏（可静默+切场景触发+短语音偷袭）。",
+  "entry": "main.cs",
+  "enabled": true,
+  "config": [
+    { "key": "size", "type": "choice", "label": "桌宠大小", "options": ["迷你", "标准", "大号", "特大"], "default": "标准" },
+    { "key": "motion", "type": "choice", "label": "动画帧率", "options": ["流畅 (60fps)", "节能 (30fps)", "减少动态"], "default": "流畅 (60fps)" },
+    { "key": "behavior", "type": "choice", "label": "桌宠行为模式", "options": ["自由走动+转头看我", "原地转头看我", "安静待机"], "default": "自由走动+转头看我" },
+    { "key": "syncMainChat", "type": "choice", "label": "桌宠对话同步主对话页", "options": ["全部同步进主对话", "仅同步看屏"], "default": "全部同步进主对话" },
+    { "key": "petVoice", "type": "choice", "label": "语音消息直接播放", "options": ["直接播放语音", "关闭桌宠播音"], "default": "直接播放语音" },
+    { "key": "shortVoice", "type": "choice", "label": "短语音偷袭（看屏/戳玻璃）", "options": ["开启短语音偷袭", "仅主对话触发语音"], "default": "开启短语音偷袭" },
+    { "key": "autoFsHide", "type": "choice", "label": "全屏游戏/视频自动躲避", "options": ["全屏自动退边", "保持桌面显示"], "default": "全屏自动退边" },
+    { "key": "idle", "type": "choice", "label": "闲暇互动", "options": ["智能场景+闲时看屏(可静默)", "偶尔打招呼", "安静陪伴"], "default": "智能场景+闲时看屏(可静默)" },
+    { "key": "peekInterval", "type": "choice", "label": "主动看屏频率", "options": ["较频 (约12分钟)", "适中 (约20分钟)", "佛系 (约35分钟)"], "default": "适中 (约20分钟)" },
+    { "key": "vision", "type": "choice", "label": "看屏幕功能", "options": ["一键看全屏", "关闭"], "default": "一键看全屏" },
+    { "key": "visionCode", "type": "text", "label": "指定图片模型代号（可留空）", "default": "" }
+  ]
+}

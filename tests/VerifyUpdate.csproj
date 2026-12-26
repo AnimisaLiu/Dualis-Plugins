@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <LangVersion>14</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>verify_update</AssemblyName>
+    <DualisRepo Condition="'$(DualisRepo)' == ''">..\..\Dualis</DualisRepo>
+    <NoWarn>$(NoWarn);0169;0414;0649;SYSLIB0014;SYSLIB0050;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(DualisRepo)\DS-Dream.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="$(DualisRepo)\src\Core\CompatJson.cs" />
+    <Compile Include="VerifyUpdate.cs" />
+    <Compile Include="..\group_control\main.cs" Link="group_control\main.cs" />
+    <Compile Include="..\yuyu_shop\main.cs" Link="yuyu_shop\main.cs" />
+    <Compile Include="..\yuyu_shop\Shop.Commands.cs" />
+    <Compile Include="..\yuyu_shop\Shop.NoticesAndHelp.cs" />
+    <Compile Include="..\yuyu_shop\Shop.Catalog.cs" />
+    <Compile Include="..\yuyu_shop\Shop.Wallet.cs" />
+    <Compile Include="..\yuyu_shop\Shop.Ledger.cs" />
+    <Compile Include="..\yuyu_shop\Adventure.cs" />
+    <Compile Include="..\yuyu_shop\Adventure.PortCards.cs" />
+    <Compile Include="..\yuyu_shop\Adventure.Freeform.cs" />
+    <Compile Include="..\yuyu_shop\Adventure.Voyage.cs" />
+    <Compile Include="..\yuyu_shop\Adventure.Outcomes.cs" />
+    <Compile Include="..\yuyu_shop\Adventure.SoloAndSettlement.cs" />
+    <Compile Include="..\yuyu_shop\AdventureStory.cs" />
+    <Compile Include="..\yuyu_shop\AdventureStory.RadioAndGhostFleet.cs" />
+    <Compile Include="..\yuyu_shop\AdventureStoryExtra.cs" />
+    <Compile Include="..\yuyu_shop\AdventureStoryExtra.LighthouseAndPearl.cs" />
+    <Compile Include="..\yuyu_shop\AdventureCards.cs" />
+    <Compile Include="..\yuyu_shop\AdventureCards.Drawing.cs" />
+    <Compile Include="..\yuyu_shop\AdventureCards.Voyage.cs" />
+    <Compile Include="..\yuyu_shop\AdventureCards.TarotAndWallet.cs" />
+    <Compile Include="..\yuyu_shop\AdventureCards.ShopAndHelp.cs" />
+    <Compile Include="..\yuyu_shop\AdventureCards.RulesAndDiary.cs" />
+    <Compile Include="..\yuyu_shop\Gacha.cs" />
+    <Compile Include="..\yuyu_shop\Gacha.Artwork.cs" />
+    <Compile Include="..\yuyu_shop\Gacha.Cards.cs" />
+    <Compile Include="..\yuyu_shop\Blackjack.cs" />
+    <Compile Include="..\yuyu_shop\LiarsDeck.cs" />
+    <Compile Include="..\yuyu_shop\LiarsDeck.Rounds.cs" />
+    <Compile Include="..\yuyu_shop\CardTableVisuals.cs" />
+    <Compile Include="..\yuyu_shop\CardTableVisuals.Layout.cs" />
+    <Compile Include="..\yuyu_shop\CardTableVisuals.Rendering.cs" />
+    <Compile Include="..\yuyu_shop\CardTableCommentary.cs" />
+    <Compile Include="..\yuyu_shop\CardTableEconomy.cs" />
+    <Compile Include="VerifyBlackjack.cs" />
+    <Compile Include="VerifyLiarsDeck.cs" />
+    <Compile Include="VerifyCardTableVisuals.cs" />
+    <Compile Include="VerifyCardTableCommentary.cs" />
+    <Compile Include="VerifyCardEconomy.cs" />
+    <Compile Include="VerifyShopReturns.cs" />
+    <Compile Include="VerifyAdventureEconomy.cs" />
+    <Compile Include="VerifyGroupControl.cs" />
+  </ItemGroup>
+</Project>

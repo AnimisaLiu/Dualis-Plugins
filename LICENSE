@@ -1,0 +1,84 @@
+Dualis Source-Available Non-Commercial License (Attribution Required)
+Dualis 源码可用非商用与署名保留许可协议
+
+Copyright (c) 2026 AnimisaLiu (雨致北陌). All rights reserved.
+
+------------------------------------------------------------------------
+中文条款（与下方英文条款具有同等效力）
+------------------------------------------------------------------------
+
+1. 授权范围（允许事项）
+   在严格遵守本协议全部条件的前提下，作者授予您一项非独占、全球范围、
+   免版税、不可转让的许可，允许您出于【非商业目的】：
+   (a) 下载、查看、学习与运行本软件及其源代码；
+   (b) 个人自用或修改本软件源代码并自行编译运行；
+   (c) 以非商业方式分发本软件或其修改版本。
+
+2. 商业用途限制（禁止事项）
+   未经作者（AnimisaLiu / 雨致北陌）事先明确书面授权，严禁将本软件、
+   其源代码、衍生修改版本或其中任何部分用于任何商业用途，包括但不限于：
+   - 直接或间接售卖、收费下载、付费订阅或会员制分发；
+   - 作为商业产品、商业服务、收费托管/代搭或广告盈利载体的一部分；
+   - 任何以营利为直接或间接目的的商业捆绑与二次变现。
+
+3. 作者署名与归属信息不可更改（强制保留）
+   无论您是否对源代码进行了修改，任何复制、修改或非商业再分发行为均
+   必须满足以下全部要求：
+   (a) 在源代码仓库、发行包及衍生作品中完整保留本 LICENSE 文件及原始
+       版权声明；
+   (b) 完整保留原作者署名信息（AnimisaLiu / 雨致北陌）及软件中的官方
+       归属说明，不得删除、隐藏、替换、篡改或误导他人以为您是原作者；
+   (c) 若您对源代码进行了修改并对外非商业分发，应清晰标注您的修改说
+       明，且不得以作者官方版本名义发布。
+
+4. 权利保留与免责声明
+   除本协议明确授予的非商业许可外，作者保留一切其他权利。本软件按
+   “现状（AS IS）”提供，不附带任何明示或默示担保（包括但不限于适销性、
+   特定用途适用性及不侵权担保）。在适用法律允许的最大范围内，作者不对
+   因使用、修改或无法使用本软件所产生的任何直接或间接损失承担责任。
+
+5. 第三方组件说明
+   本软件引用或使用的第三方库与运行时（如 .NET、Roslyn、WebView2 等）
+   均受其各自许可证约束，不因本协议而改变。
+
+------------------------------------------------------------------------
+English Terms
+------------------------------------------------------------------------
+
+1. Permitted Non-Commercial Use
+   Subject to strict compliance with all terms of this License, the Author
+   grants you a non-exclusive, worldwide, royalty-free, non-transferable
+   license, solely for NON-COMMERCIAL purposes, to:
+   (a) view, study, and run the Software and its source code;
+   (b) modify the source code and build the Software for personal or
+       non-commercial use; and
+   (c) redistribute the Software or modified versions strictly on a
+       non-commercial basis.
+
+2. No Commercial Use
+   Without prior express written permission from the Author (AnimisaLiu /
+   雨致北陌), you may NOT use the Software, its source code, or any
+   derivative works for any commercial purpose, including but not limited
+   to selling, paid distribution, paid hosting/managed services, commercial
+   bundling, or any direct or indirect monetization.
+
+3. Mandatory Attribution and Integrity of Author Information
+   For any copy, modification, or non-commercial redistribution, you MUST:
+   (a) retain this LICENSE file and the original copyright notice intact;
+   (b) preserve the original author attribution (AnimisaLiu / 雨致北陌)
+       and built-in attribution notices without removing, concealing,
+       altering, or misrepresenting authorship; and
+   (c) clearly indicate any modifications you made and not present a
+       modified build as an official release from the Author.
+
+4. Reservation of Rights & Disclaimer of Warranty
+   All rights not expressly granted herein are reserved by the Author.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+   LIABILITY ARISING FROM OR IN CONNECTION WITH THE SOFTWARE.
+
+5. Third-Party Components
+   Third-party libraries and runtimes referenced by the Software (such as
+   .NET, Roslyn, and WebView2) remain subject to their respective licenses.
