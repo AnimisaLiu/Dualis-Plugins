@@ -5,7 +5,7 @@ using System.IO;
 using System.Reflection;
 using DSPlugin;
 
-public interface ITestControlHost : IPluginHostV2, IPluginNoticeHost { }
+public interface ITestControlHost : IPluginHostV2, IPluginNoticeHost, IPluginAdminHost, IPluginControlOpsHost { }
 
 internal static class VerifyGroupControl
 {
@@ -14,9 +14,12 @@ internal static class VerifyGroupControl
     {
         internal string Folder;
         internal readonly List<Tuple<long, string>> Queued = new List<Tuple<long, string>>();
+        internal readonly HashSet<long> Admins = new HashSet<long> { ControlAdmin };
+        internal readonly HashSet<long> Banned = new HashSet<long>();
+        internal readonly Dictionary<long, int> GroupLimits = new Dictionary<long, int>();
+        internal readonly Dictionary<long, string> Titles = new Dictionary<long, string>();
         internal bool CanQueue = true;
         internal int ModelCalls, UnexpectedSends;
-        internal string Admin = ControlAdmin.ToString(CultureInfo.InvariantCulture);
         internal string DisabledGroups = "";
         internal string Prefix = "/";
 
@@ -28,15 +31,44 @@ internal static class VerifyGroupControl
                 case "get_DataDir": result = Folder; break;
                 case "Config":
                     string key = (string)args[0];
-                    if (key == "adminQq") result = Admin;
-                    else if (key == "disabledGroups") result = DisabledGroups;
+                    if (key == "disabledGroups") result = DisabledGroups;
                     else if (key == "prefix") result = Prefix;
                     else result = args[1];
                     break;
+                case "IsControlAdmin":
+                    return Admins.Contains((long)args[0]);
                 case "TryQueueNotice":
                     if (CanQueue) Queued.Add(Tuple.Create((long)args[1], (string)args[0]));
                     args[2] = CanQueue ? "" : "QQ 框架未连接，公告未提交。";
                     return CanQueue;
+                case "TrySetUserBlocked":
+                {
+                    long target = (long)args[0];
+                    bool blocked = (bool)args[1];
+                    if (blocked) Banned.Add(target); else Banned.Remove(target);
+                    args[2] = blocked ? ("已拉黑 QQ " + target) : ("已解除拉黑 QQ " + target);
+                    return true;
+                }
+                case "TrySetGroupQuotaLimit":
+                {
+                    long gid = (long)args[0];
+                    int lim = (int)args[1];
+                    string tier = (string)args[2] ?? "";
+                    GroupLimits[gid] = lim;
+                    args[3] = "已将群 " + gid + " 每小时额度设为 " + tier + "（" + (lim <= 0 ? "不限" : lim.ToString(CultureInfo.InvariantCulture)) + "）";
+                    return true;
+                }
+                case "TrySetUserTitle":
+                {
+                    long target = (long)args[0];
+                    string title = (string)args[1] ?? "";
+                    Titles[target] = title;
+                    args[2] = string.IsNullOrEmpty(title) ? ("已清除 QQ " + target + " 称呼") : ("已将 QQ " + target + " 专属称呼设为「" + title + "」");
+                    return true;
+                }
+                case "TryGetMoodStatus":
+                    args[1] = "当前心情：平静松弛 · 活力 88%";
+                    return true;
                 case "AskModel": case "AskModelEx": case "AskModelFull": case "AskModelMessages":
                     ModelCalls++; result = ""; break;
                 case "Reply": case "SendTo": case "SendRawOneBot": case "SendImage": case "SendFile":
@@ -83,26 +115,25 @@ internal static class VerifyGroupControl
         try
         {
             ctl.Init(host);
-            // Help and permission scoping
+            // Help and authoritative PersonStore admin permission scoping
             Must(!Send(ctl, "/help", ControlAdmin, 0, 101).Handled, "control plugin never hijacks /help");
             string adminHelp = Send(ctl, "/control", ControlAdmin, 0, 102).ReplyText;
-            Must(adminHelp.Contains(command) && adminHelp.Contains("/silence") && !adminHelp.Contains(ControlAdmin.ToString()),
+            Must(adminHelp.Contains(command) && adminHelp.Contains("/silence") && adminHelp.Contains("/ban")
+                && adminHelp.Contains("/limit") && adminHelp.Contains("/title") && adminHelp.Contains("/mood")
+                && !adminHelp.Contains(ControlAdmin.ToString()),
                 "admin control help scope");
             Must(Send(ctl, "/control", MemoryOwner, 0, 103, true).ReplyText.Contains("管理员"),
-                "memory owner rejected from QQ control help");
+                "non-admin memory owner rejected from QQ control help");
             string desktopHelp = Send(ctl, "/control", 0, 0, 0, true).ReplyText;
-            Must(desktopHelp.Contains(command) && !desktopHelp.Contains("/silence"), "desktop help shows only /notice");
+            Must(desktopHelp.Contains(command) && !desktopHelp.Contains("/silence"), "desktop help shows desktop commands");
 
-            // /silence validation and fail-closed adminQq
-            foreach (var bad in new[] { "", " ", "0", "-10101", "+10101", "010101", "10101,20202", "10101abc", "1010", "123456789012" })
-            {
-                mock.Admin = bad;
-                long sender = bad == "1010" ? 1010L : bad == "123456789012" ? 123456789012L : 10101L;
-                Must(Send(ctl, "/silence", sender, 100, 1031, true).HistoryNote.Contains("没有")
-                    && Send(ctl, "/control", sender, 100, 1032, true).HistoryNote.Contains("没有"),
-                    "malformed adminQq fails closed: " + bad);
-            }
-            mock.Admin = ControlAdmin.ToString(CultureInfo.InvariantCulture);
+            // Fail-closed when admin list is empty
+            mock.Admins.Clear();
+            Must(Send(ctl, "/silence", ControlAdmin, 100, 1031, true).HistoryNote.Contains("没有")
+                && Send(ctl, "/control", ControlAdmin, 100, 1032, true).HistoryNote.Contains("没有"),
+                "empty admin roster fails closed");
+            mock.Admins.Add(ControlAdmin);
+
             Must(Send(ctl, "/silence", ControlAdmin, 0, 1033).ReplyText.Contains("群里")
                 && Send(ctl, "/silence 8888", ControlAdmin, 100, 1034).ReplyText.Contains("不要附加群号")
                 && !Send(ctl, "//silence", ControlAdmin, 100, 1035).Handled
@@ -112,6 +143,22 @@ internal static class VerifyGroupControl
             mock.DisabledGroups = "100";
             Must(!Send(ctl, "/silence", ControlAdmin, 100, 1038).Handled, "disabled group ignores /silence");
             mock.DisabledGroups = "";
+
+            // v1.2.0 commands: /ban, /unban, /limit, /title, /mood
+            Must(Send(ctl, "/ban 333333", ControlAdmin, 100, 1040).ReplyText.Contains("已拉黑") && mock.Banned.Contains(333333),
+                "/ban blocks target QQ");
+            Must(Send(ctl, "/unban 333333", ControlAdmin, 100, 1041).ReplyText.Contains("解除") && !mock.Banned.Contains(333333),
+                "/unban unblocks target QQ");
+            Must(Send(ctl, "/limit turbo", ControlAdmin, 100, 1042).ReplyText.Contains("不限") && mock.GroupLimits[100] == 0,
+                "/limit turbo in group sets unlimited");
+            Must(Send(ctl, "/limit 200 plus", ControlAdmin, 0, 1043).ReplyText.Contains("80000") && mock.GroupLimits[200] == 80000,
+                "/limit <gid> plus sets 80000");
+            Must(Send(ctl, "/title 333333 源哥", ControlAdmin, 100, 1044).ReplyText.Contains("源哥") && mock.Titles[333333] == "源哥",
+                "/title sets custom title");
+            Must(Send(ctl, "/mood", ControlAdmin, 100, 1045).ReplyText.Contains("平静松弛"),
+                "/mood reports current mood status");
+            Must(Send(ctl, "/ban 333333", MemoryOwner, 100, 1046, true).HistoryNote.Contains("没有") && !mock.Banned.Contains(333333),
+                "non-admin cannot run /ban");
 
             // /notice authentication, arming, scoping, idempotence, restart replay
             Must(Send(ctl, command, ControlAdmin, 200, 104).ReplyText.Contains("不能从群聊") &&
@@ -151,7 +198,7 @@ internal static class VerifyGroupControl
             Must(Send(ctl, command, ControlAdmin, 0, 116, session: "").ReplyText.Contains("无法确认") &&
                 !Send(ctl, marker, ControlAdmin, 0, 117, session: "").Handled &&
                 mock.Queued.Count == 1, "unverified bridge armed a broadcast");
-            Console.WriteLine("[PASS] group_control /silence, /control, and /notice are isolated, text-only, and idempotent across restarts.");
+            Console.WriteLine("[PASS] group_control v1.2 /silence, /control, /ban, /limit, /title, /mood, and /notice verified.");
 
             // Cancel, independent desktop/private slots, expiry, revocation, quota, safety, queue failure
             Send(ctl, command, ControlAdmin, 0, 201);
@@ -165,11 +212,13 @@ internal static class VerifyGroupControl
             draft.GetType().GetField("ExpiresUtc").SetValue(draft, DateTime.UtcNow.AddSeconds(-1));
             Must(Send(ctl, "晚到的正文", ControlAdmin, 0, 205).ReplyText.Contains("已过期"), "expiry bypass");
             Send(ctl, command, ControlAdmin, 0, 206);
-            mock.Admin = MemoryOwner.ToString(CultureInfo.InvariantCulture);
+            mock.Admins.Clear();
+            mock.Admins.Add(MemoryOwner);
             Must(!Send(ctl, "新管理员不继承旧待发", MemoryOwner, 0, 207).Handled &&
                 Send(ctl, "撤换后旧权限不能用", ControlAdmin, 0, 208).ReplyText.Contains("没有权限"),
-                "configuration change did not revoke arming");
-            mock.Admin = ControlAdmin.ToString(CultureInfo.InvariantCulture);
+                "admin revocation did not invalidate armed notice");
+            mock.Admins.Clear();
+            mock.Admins.Add(ControlAdmin);
             Must(!Send(ctl, "旧待发已经清除", ControlAdmin, 0, 209).Handled &&
                 mock.Queued.Count == 2, "revoked slot stayed armed");
 

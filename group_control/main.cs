@@ -10,10 +10,14 @@ using System.Text.RegularExpressions;
 using DSPlugin;
 
 /// <summary>
-/// 群管控制插件（从鱼鱼小卖部拆分的独立宿主控制模块 v1.0）
-///   - /silence        管理员在群内暂停当前群自动回复（需在主程序「输出 → 常规 → 限额」恢复）
-///   - /notice         桌面主人或管理员 QQ 私聊单次布防群发纯文字公告（5 分钟有效；/notice 取消）
-///   - /control        查看群管控制指令说明（也支持 /控制、/群管、//control）
+/// 群管控制插件（内置管理员控制指令模块 v1.2）
+///   - /silence                     管理员在群内暂停当前群自动回复（需在主程序「引擎 → 用量与限额」恢复）
+///   - /notice                      桌面主人或管理员 QQ 私聊单次布防群发纯文字公告（5 分钟有效；/notice 取消）
+///   - /ban <QQ号>                  拉黑指定 QQ 用户并同步前端人物档案（解除：/unban <QQ号>）
+///   - /limit [群号] <档位>         控制当前群或指定群每小时额度（plus=8万 / pro=13万 / ultra=20万 / turbo=不限）
+///   - /title <QQ号> <称呼>         赋予指定 QQ 用户专属称呼并同步前端人物档案（清除：/title <QQ号> 清除）
+///   - /mood                        查看助手当前心情、精力、日程、模型与群运行状态
+///   - /control                     查看管理员控制指令说明（也支持 /控制、/群管、//control）
 ///   - 公告正文绝不落盘，仅在 plugin\group_control\data\notice-receipts.json 持久化幂等回执编号
 /// </summary>
 public sealed class GroupControlPlugin : IPluginV2, IHealth, IPluginHooks
@@ -38,7 +42,7 @@ public sealed class GroupControlPlugin : IPluginV2, IHealth, IPluginHooks
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    static readonly Regex AdminQqRegex = new Regex("^[1-9][0-9]{4,10}$", RegexOptions.Compiled);
+    static readonly Regex TargetQqRegex = new Regex("^[1-9][0-9]{4,14}$", RegexOptions.Compiled);
     const int NoticeMaxLength = 1000;
     const int MaxStoredReceipts = 512;
 
@@ -88,7 +92,7 @@ public sealed class GroupControlPlugin : IPluginV2, IHealth, IPluginHooks
             yield return new PluginCmd
             {
                 Trigger = "control",
-                Desc = "查看群管控制指令（/silence 与 /notice）",
+                Desc = "查看管理员控制指令（/silence、/notice、/ban、/limit、/title、/mood）",
                 HistoryNote = delegate { return ""; },
                 Run = delegate
                 {
@@ -97,7 +101,7 @@ public sealed class GroupControlPlugin : IPluginV2, IHealth, IPluginHooks
                         return BuildDesktopHelpText(Prefix());
                     if (IsControlAdmin(host.CurUserId))
                         return BuildAdminHelpText(Prefix());
-                    return "只有群管控制管理员可使用此指令。";
+                    return "只有「人物档案」中的管理员可使用此指令。";
                 }
             };
         }
@@ -110,10 +114,9 @@ public sealed class GroupControlPlugin : IPluginV2, IHealth, IPluginHooks
 
     public string HealthText()
     {
-        string raw = Cfg("adminQq", "").Trim();
-        if (raw.Length == 0) return "就绪（仅桌面主人可用 /notice；填管理员QQ可开启群内 /silence）";
-        if (!AdminQqRegex.IsMatch(raw)) return "管理员QQ格式无效（需 5–11 位数字），QQ 端控制指令已锁定";
-        return "就绪（/silence 与 /notice 已启用）";
+        return host is IPluginAdminHost
+            ? "就绪（以「人物档案」管理员为唯一权限源；支持 /silence、/notice、/ban、/limit、/title、/mood）"
+            : "当前程序版本不支持「人物档案」管理员接口，QQ 端控制指令已锁定";
     }
 
     // ==================== 钩子 ====================
@@ -171,6 +174,142 @@ public sealed class GroupControlPlugin : IPluginV2, IHealth, IPluginHooks
             }
             ev.HistoryNote = "管理员已暂停本群自动回复。";
             ev.ReplyText = "已暂停本群自动回复。可在「输出 → 常规 → 限额」里恢复。";
+            return;
+        }
+
+        if (cl == "ban" || cl == "拉黑" || cl == "unban" || cl == "解封")
+        {
+            ev.Handled = true;
+            if (!IsLocalNoticeOwner(ev) && !RequireControlAdmin(ev)) return;
+            ev.HistoryNote = "";
+            var ops = host as IPluginControlOpsHost;
+            if (ops == null)
+            {
+                ev.ReplyText = "当前程序版本不支持黑名单指令。";
+                return;
+            }
+            string qqTok, tail;
+            SplitCommand(arg, out qqTok, out tail);
+            long targetQq;
+            if (!TargetQqRegex.IsMatch(qqTok) || !long.TryParse(qqTok, NumberStyles.None, CultureInfo.InvariantCulture, out targetQq))
+            {
+                ev.ReplyText = "用法：" + pf + "ban <QQ号>（拉黑用户）；解除请发 " + pf + "unban <QQ号>";
+                return;
+            }
+            bool wantUnban = cl == "unban" || cl == "解封" || tail == "解除" || tail == "取消";
+            if (!wantUnban && tail.Length > 0)
+            {
+                ev.ReplyText = "用法：" + pf + "ban <QQ号>（拉黑）；解除请发 " + pf + "unban <QQ号>";
+                return;
+            }
+            string reply;
+            try { ops.TrySetUserBlocked(targetQq, !wantUnban, out reply); }
+            catch (Exception ex) { host.Log("黑名单指令异常：" + ex.GetType().Name); reply = "操作失败，请稍后重试。"; }
+            ev.ReplyText = string.IsNullOrWhiteSpace(reply) ? "操作未完成，请检查人物档案状态。" : reply;
+            return;
+        }
+
+        if (cl == "limit" || cl == "额度" || cl == "限额")
+        {
+            ev.Handled = true;
+            if (!IsLocalNoticeOwner(ev) && !RequireControlAdmin(ev)) return;
+            ev.HistoryNote = "";
+            var ops = host as IPluginControlOpsHost;
+            if (ops == null)
+            {
+                ev.ReplyText = "当前程序版本不支持群额度控制指令。";
+                return;
+            }
+            string[] parts = arg.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            long targetGroup = 0;
+            string tierToken = "";
+            if (parts.Length == 1)
+            {
+                if (ev.GroupId <= 0)
+                {
+                    ev.ReplyText = "私聊或桌面端请指定群号，用法：" + pf + "limit <群号> turbo/ultra/pro/plus";
+                    return;
+                }
+                targetGroup = ev.GroupId;
+                tierToken = parts[0];
+            }
+            else if (parts.Length == 2)
+            {
+                if (!long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out targetGroup) || targetGroup <= 0)
+                {
+                    ev.ReplyText = "群号无效。用法：" + pf + "limit [群号] turbo/ultra/pro/plus";
+                    return;
+                }
+                tierToken = parts[1];
+            }
+            else
+            {
+                ev.ReplyText = "用法：群内直接发 " + pf + "limit turbo/ultra/pro/plus 控制当前群；或 "
+                    + pf + "limit <群号> turbo/ultra/pro/plus 控制指定群（plus=8万，pro=13万，ultra=20万，turbo=不限）。";
+                return;
+            }
+            int limitVal;
+            string tierLabel;
+            if (!TryParseQuotaTier(tierToken, out limitVal, out tierLabel))
+            {
+                ev.ReplyText = "不支持的额度档位「" + tierToken + "」。可选：turbo（不限）/ ultra（20万）/ pro（13万）/ plus（8万），或直接填数字。";
+                return;
+            }
+            string reply;
+            try { ops.TrySetGroupQuotaLimit(targetGroup, limitVal, tierLabel, out reply); }
+            catch (Exception ex) { host.Log("额度指令异常：" + ex.GetType().Name); reply = "群额度设置失败，请稍后重试。"; }
+            ev.ReplyText = string.IsNullOrWhiteSpace(reply) ? "群额度设置未完成。" : reply;
+            return;
+        }
+
+        if (cl == "title" || cl == "称号" || cl == "称呼")
+        {
+            ev.Handled = true;
+            if (!IsLocalNoticeOwner(ev) && !RequireControlAdmin(ev)) return;
+            ev.HistoryNote = "";
+            var ops = host as IPluginControlOpsHost;
+            if (ops == null)
+            {
+                ev.ReplyText = "当前程序版本不支持称呼设置指令。";
+                return;
+            }
+            string qqTok, titleVal;
+            SplitCommand(arg, out qqTok, out titleVal);
+            long targetQq;
+            if (!TargetQqRegex.IsMatch(qqTok)
+                || !long.TryParse(qqTok, NumberStyles.None, CultureInfo.InvariantCulture, out targetQq)
+                || titleVal.Length == 0)
+            {
+                ev.ReplyText = "用法：" + pf + "title <QQ号> <专属称呼>（清除称呼请发 " + pf + "title <QQ号> 清除）";
+                return;
+            }
+            string reply;
+            try { ops.TrySetUserTitle(targetQq, titleVal, out reply); }
+            catch (Exception ex) { host.Log("称呼指令异常：" + ex.GetType().Name); reply = "设置称呼失败，请稍后重试。"; }
+            ev.ReplyText = string.IsNullOrWhiteSpace(reply) ? "设置称呼未完成。" : reply;
+            return;
+        }
+
+        if (cl == "mood" || cl == "心情" || cl == "状态")
+        {
+            ev.Handled = true;
+            if (!IsLocalNoticeOwner(ev) && !RequireControlAdmin(ev)) return;
+            ev.HistoryNote = "";
+            if (arg.Length != 0)
+            {
+                ev.ReplyText = "用法：直接发送 " + pf + "mood 查看当前心情与状态。";
+                return;
+            }
+            var ops = host as IPluginControlOpsHost;
+            if (ops == null)
+            {
+                ev.ReplyText = "当前程序版本不支持状态查询指令。";
+                return;
+            }
+            string reply;
+            try { ops.TryGetMoodStatus(ev.GroupId, out reply); }
+            catch (Exception ex) { host.Log("状态指令异常：" + ex.GetType().Name); reply = "暂时无法读取状态。"; }
+            ev.ReplyText = string.IsNullOrWhiteSpace(reply) ? "暂时无法读取状态。" : reply;
             return;
         }
 
@@ -265,7 +404,7 @@ public sealed class GroupControlPlugin : IPluginV2, IHealth, IPluginHooks
             if (!allowed)
             {
                 if (uid > 0 && draft != null) ClearNoticeLocked(uid, session);
-                ev.ReplyText = "没有权限发布公告。QQ 私聊须使用群管控制设置里的管理员 QQ。";
+                ev.ReplyText = "没有权限发布公告。QQ 私聊须使用「人物档案」中设为管理员的 QQ。";
                 return true;
             }
 
@@ -356,15 +495,45 @@ public sealed class GroupControlPlugin : IPluginV2, IHealth, IPluginHooks
 
     static string BuildDesktopHelpText(string pf)
     {
-        return "【群管控制 · 桌面公告】\n"
-            + pf + "notice　桌面对话或管理员 QQ 私聊：下一条纯文字发到当前接入且允许的群（5 分钟内）。取消：" + pf + "notice 取消";
+        return "【群管控制 · 桌面管理指令】\n"
+            + pf + "notice　桌面对话或管理员 QQ 私聊：下一条纯文字发到当前接入且允许的群（5 分钟内）。取消：" + pf + "notice 取消\n"
+            + pf + "ban <QQ号>　拉黑指定用户（解除：" + pf + "unban <QQ号>）\n"
+            + pf + "limit <群号> turbo/ultra/pro/plus　设置指定群每小时额度（turbo=不限，ultra=20万，pro=13万，plus=8万）\n"
+            + pf + "title <QQ号> <称呼>　设置专属称呼（清除：" + pf + "title <QQ号> 清除）\n"
+            + pf + "mood　查看助手当前心情与状态";
     }
 
     static string BuildAdminHelpText(string pf)
     {
-        return "【群管控制 · 管理指令】\n"
-            + pf + "silence　暂停当前群的自动回复，在「输出 → 常规 → 限额」恢复\n"
-            + pf + "notice　桌面对话或管理员 QQ 私聊：下一条纯文字发到当前接入且允许的群（5 分钟内）。取消：" + pf + "notice 取消";
+        return "【群管控制 · 管理员指令】\n"
+            + pf + "silence　暂停当前群自动回复，在「引擎 → 用量与限额」恢复\n"
+            + pf + "notice　桌面对话或管理员 QQ 私聊：下一条纯文字发到当前接入且允许的群（5 分钟内）。取消：" + pf + "notice 取消\n"
+            + pf + "ban <QQ号>　拉黑指定用户并同步前端（解除：" + pf + "unban <QQ号>）\n"
+            + pf + "limit [群号] turbo/ultra/pro/plus　控制当前群（群内省略群号）或指定群每小时额度\n"
+            + pf + "title <QQ号> <称呼>　赋予用户专属称呼并同步前端（清除：" + pf + "title <QQ号> 清除）\n"
+            + pf + "mood　查看助手当前心情与状态";
+    }
+
+    static bool TryParseQuotaTier(string raw, out int limit, out string label)
+    {
+        limit = 0;
+        label = "";
+        string t = (raw ?? "").Trim().ToLowerInvariant();
+        if (t == "plus") { limit = 80000; label = "Plus"; return true; }
+        if (t == "pro") { limit = 130000; label = "Pro"; return true; }
+        if (t == "ultra") { limit = 200000; label = "Ultra"; return true; }
+        if (t == "turbo" || t == "不限" || t == "unlimited" || t == "none" || t == "0")
+        {
+            limit = 0; label = "Turbo（不限）"; return true;
+        }
+        int custom;
+        if (int.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out custom) && custom >= 0 && custom <= 100000000)
+        {
+            limit = custom;
+            label = custom == 0 ? "Turbo（不限）" : "自定义";
+            return true;
+        }
+        return false;
     }
 
     string Cfg(string key, string def)
@@ -382,16 +551,15 @@ public sealed class GroupControlPlugin : IPluginV2, IHealth, IPluginHooks
     bool IsControlAdmin(long sender)
     {
         if (sender <= 0) return false;
-        string cfg = Cfg("adminQq", "").Trim();
-        if (!AdminQqRegex.IsMatch(cfg)) return false;
-        return string.Equals(cfg, sender.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        var adminHost = host as IPluginAdminHost;
+        return adminHost != null && adminHost.IsControlAdmin(sender);
     }
 
     bool RequireControlAdmin(IncomingMessageEvent ev)
     {
         if (IsControlAdmin(ev.UserId)) return true;
         ev.HistoryNote = "对方没有群管控制管理员权限。";
-        ev.ReplyText = "只有群管控制管理员才能使用此指令。";
+        ev.ReplyText = "只有「人物档案」中的管理员才能使用此指令。";
         return false;
     }
 

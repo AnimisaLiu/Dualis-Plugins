@@ -195,7 +195,7 @@ internal static class VerifyUpdate
         var app = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(form);
         // Initialize only the WinForms base for Invalidate(), not DreamForm's startup or network.
         typeof(System.Windows.Forms.Form).GetConstructor(Type.EmptyTypes).Invoke(app, new object[0]);
-        foreach (string key in ("chatLock qqHist grps qqLog pluginCatalog "
+        foreach (string key in ("chatLock qqHist grps qqLog pluginCatalog people "
             + "qqSendGen qqPausedLock qqPausedPeers qqUncommittedGroupPauses usageLock hourlyLimits usageRows warnedPeers contactNames "
             + "qqClients").Split(' '))
         {
@@ -207,11 +207,18 @@ internal static class VerifyUpdate
         form.GetField("usageLoaded", fields).SetValue(app, true);
         form.GetField("ownerQq", fields).SetValue(app, "10101");
         form.GetField("chatMaxTurns", fields).SetValue(app, 20);
+        // Align with 2.1.37+ single source of truth: PersonStore defines group_control admins.
+        var peopleStore = read("people");
+        var peopleType = peopleStore.GetType();
+        peopleType.GetMethod("EnsureSelfCard", fields).Invoke(peopleStore, new object[] { "测试", "10101", null, false });
+        peopleType.GetMethod("SetRole", fields).Invoke(peopleStore, new object[] { "self", "user", "10101" });
+        peopleType.GetMethod("Observe", fields).Invoke(peopleStore, new object[] { ShopAdmin, "协管", 100L, null, null, false });
+        peopleType.GetMethod("SetRole", fields).Invoke(peopleStore, new object[] { ShopAdmin.ToString(), "admin", "10101" });
         var config = new Dictionary<string,string> { {"adminQq",ShopAdmin.ToString()}, {"enableCardImages","false"} };
         var runtime = form.GetMethod("EnsurePluginRuntime", fields).Invoke(app, new object[0]);
         var cfgCache = (System.Collections.IDictionary)runtime.GetType().GetField("pluginCfgCache",fields).GetValue(runtime);
         cfgCache["yuyu_shop"] = config;
-        cfgCache["group_control"] = new Dictionary<string,string> { {"adminQq",ShopAdmin.ToString()} };
+        cfgCache["group_control"] = new Dictionary<string,string> { {"adminQq","20202"} };
         var host = (IPluginHost)Activator.CreateInstance(form.GetNestedType("HostImpl", fields), app, "yuyu_shop");
         var ctlHost = (IPluginHost)Activator.CreateInstance(form.GetNestedType("HostImpl", fields), app, "group_control");
         var shop = new OfflineShop();
